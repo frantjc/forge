@@ -4,13 +4,11 @@ import (
 	"context"
 	"io"
 	"path/filepath"
-	// "strings"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/frantjc/forge"
+	"github.com/moby/moby/api/pkg/stdcopy"
+	"github.com/moby/moby/client"
 	"github.com/moby/term"
 	"golang.org/x/sync/errgroup"
 )
@@ -33,16 +31,23 @@ func (c *Container) CopyTo(ctx context.Context, destination string, content io.R
 		defer rc.Close()
 	}
 
-	return c.CopyToContainer(ctx, c.ID, filepath.Clean(destination), content, container.CopyToContainerOptions{})
+	_, err := c.CopyToContainer(ctx, c.ID, client.CopyToContainerOptions{
+		DestinationPath: filepath.Clean(destination),
+		Content:         content,
+	})
+	return err
 }
 
 func (c *Container) CopyFrom(ctx context.Context, source string) (io.ReadCloser, error) {
-	rc, _, err := c.CopyFromContainer(ctx, c.ID, filepath.Clean(source))
-	return rc, err
+	cfcr, err := c.CopyFromContainer(ctx, c.ID, client.CopyFromContainerOptions{
+		SourcePath: filepath.Clean(source),
+	})
+	return cfcr.Content, err
 }
 
 func (c *Container) Start(ctx context.Context) error {
-	return c.ContainerStart(ctx, c.ID, container.StartOptions{})
+	_, err := c.ContainerStart(ctx, c.ID, client.ContainerStartOptions{})
+	return err
 }
 
 func (c *Container) Exec(ctx context.Context, containerConfig *forge.ContainerConfig, streams *forge.Streams) (int, error) {
@@ -63,13 +68,13 @@ func (c *Container) Exec(ctx context.Context, containerConfig *forge.ContainerCo
 		detachKeys = streams.DetachKeys
 	}
 
-	idr, err := c.ContainerExecCreate(ctx, c.ID, container.ExecOptions{
+	idr, err := c.ExecCreate(ctx, c.ID, client.ExecCreateOptions{
 		User:         containerConfig.User,
 		Privileged:   containerConfig.Privileged,
 		Env:          containerConfig.Env,
 		WorkingDir:   containerConfig.WorkingDir,
 		Cmd:          append(containerConfig.Entrypoint, containerConfig.Cmd...),
-		Tty:          tty,
+		TTY:          tty,
 		DetachKeys:   detachKeys,
 		AttachStdin:  stdin != nil,
 		AttachStdout: stdout != nil,
@@ -79,8 +84,8 @@ func (c *Container) Exec(ctx context.Context, containerConfig *forge.ContainerCo
 		return -1, err
 	}
 
-	hjr, err := c.ContainerExecAttach(ctx, idr.ID, container.ExecStartOptions{
-		Tty: tty,
+	hjr, err := c.ExecAttach(ctx, idr.ID, client.ExecAttachOptions{
+		TTY: tty,
 	})
 	if err != nil {
 		return -1, err
@@ -131,7 +136,7 @@ func (c *Container) Exec(ctx context.Context, containerConfig *forge.ContainerCo
 		return -1, err
 	}
 
-	cei, err := c.ContainerExecInspect(ctx, idr.ID)
+	cei, err := c.ExecInspect(ctx, idr.ID, client.ExecInspectOptions{})
 	if err != nil {
 		return -1, err
 	}
@@ -145,13 +150,15 @@ func (c *Container) Stop(ctx context.Context) error {
 		seconds = int(time.Until(deadline).Seconds())
 	}
 
-	return c.ContainerStop(ctx, c.ID, container.StopOptions{
+	_, err := c.ContainerStop(ctx, c.ID, client.ContainerStopOptions{
 		Timeout: &seconds,
 	})
+	return err
 }
 
 func (c *Container) Remove(ctx context.Context) error {
-	return c.ContainerRemove(ctx, c.ID, container.RemoveOptions{
+	_, err := c.ContainerRemove(ctx, c.ID, client.ContainerRemoveOptions{
 		Force: true,
 	})
+	return err
 }

@@ -1,0 +1,130 @@
+"""
+Development tasks for forge: testing, building and releasing.
+"""
+type ForgeDev {
+  """
+  The workspace with the shim that forge embeds at internal/bin/shim built
+  for goarch and packed. The shim runs in containers, so it's always built
+  for Linux.
+  """
+  let withShim(ws: Workspace!, goarch: String! = ""): Workspace! {
+    let shim = go(ws, gitignore: true).build(pkg: "./internal/cmd/shim", goos: "linux", goarch: goarch)
+    ws.withFile("internal/bin/shim", upx.pack(shim))
+  }
+
+  """
+  A Docker daemon for the tests. Given "dockerd", the image's entrypoint
+  adds no --host, so it listens only on its default socket,
+  /var/run/docker.sock, which is exposed for the tests to mount. It can't
+  mount overlays onto the container's own overlay filesystem, so it keeps
+  its data on a cache volume, which also caches the images it pulls;
+  PRIVATE, because two daemons can't share one.
+  """
+  let dockerd: Service! {
+    container
+      .from("docker.io/library/docker:29-dind")
+      .withMountedCache("/var/lib/docker", cacheVolume("dockerd"), sharing: CacheSharingMode.PRIVATE)
+      .withExposedUnixSocket("/var/run/docker.sock")
+      .asService(args: ["dockerd"], useEntrypoint: true, insecureRootCapabilities: true)
+  }
+
+  """
+  Runs the tests, including those that need a Docker daemon, whose socket
+  is mounted at /var/run/docker.sock, and the docker CLI, which mise
+  installs.
+  """
+  test(ws: Workspace!): Void @check {
+    let ctr = mise(ws)
+      .container(tools: ["docker-cli", "go"])
+      .withUnixSocket("/var/run/docker.sock", dockerd.endpointByPath("/var/run/docker.sock").socket)
+    let failure = go(withShim(ws), container: ctr)
+      .test(race: true, tags: ["docker", "dockerd", "shim"])
+      .error
+    if (failure != null) {
+      raise failure.message
+    }
+
+    null
+  }
+
+  """
+  Builds the forge binary.
+  """
+  binary(
+    ws: Workspace!,
+    version: String! = "v0.0.0-unknown",
+    goarch: String! = "",
+    goos: String! = "",
+  ): File! {
+    go(withShim(ws, goarch: goarch), gitignore: true).build(
+      pkg: "./cmd/forge",
+      ldflags: "-s -w -X main.version=" + version,
+      goos: goos,
+      goarch: goarch,
+    )
+  }
+
+  """
+  Builds the forge binary.
+  """
+  build(ws: Workspace!): Void @check {
+    binary(ws).sync
+    null
+  }
+
+  """
+  Creates a GitHub release for the latest tag with binaries for each
+  supported platform, optionally publishing a Homebrew cask for it.
+  """
+  @cache(policy: FunctionCachePolicy.NEVER)
+  release(
+    ws: Workspace!,
+    githubToken: Secret!,
+    githubRepo: String! = "",
+    brew: Boolean! = false,
+  ): Void {
+    let parts = githubRepo.split("/", limit: 2)
+    if (parts.length != 2) {
+      raise `expected org/repo format, got "${githubRepo}"`
+    }
+    let repo = parts[1] ?? ""
+
+    let src = ws.directory(".", gitignore: true)
+    let tag = src.asGit.latest.ref.trimPrefix("refs/tags/")
+
+    let assets = [] :: [File!]!
+    ["linux", "darwin"].each { goos =>
+      ["amd64", "arm64"].each { goarch =>
+        let bin = binary(ws, version: tag, goarch: goarch, goos: goos)
+        if (goos == "linux") {
+          bin = upx.pack(bin)
+        }
+
+        assets += [
+          archive
+            .tar(
+              src
+                .filter(include: ["README.md", "LICENSE"])
+                .withFile(repo, bin),
+              gzip: true,
+            )
+            .withName(`${repo}-${tag}-${goos}-${goarch}.tar.gz`),
+        ]
+      }
+    }
+
+    let release = gh(githubToken).release(githubRepo, tag)
+
+    release.create(draft: true, generateNotes: true)
+
+    release.upload(assets, clobber: true)
+
+    if (brew) {
+      homebrew.cask(githubToken, githubRepo, tag)
+    }
+
+    release.edit(latest: true)
+
+    null
+  }
+}

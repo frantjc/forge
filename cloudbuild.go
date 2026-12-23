@@ -119,14 +119,14 @@ func stepToContainerConfigAndScript(step *cloudbuild.Step, home string, image Im
 	}
 
 	source := filepath.Join(_home, ".config/gcloud")
-	if fi, err := os.Stat(source); err == nil && fi.IsDir() {
+	// Without bind mounts, the gcloud config is copied into the container
+	// instead, which can't be done onto a mount without a source: it's a tmpfs.
+	if fi, err := os.Stat(source); err == nil && fi.IsDir() && featureflags.BindMounts {
 		containerConfig.Mounts = []Mount{
 			{
+				Source:      source,
 				Destination: filepath.Join(home, ".config/gcloud"),
 			},
-		}
-		if featureflags.BindMounts {
-			containerConfig.Mounts[0].Source = source
 		}
 	}
 

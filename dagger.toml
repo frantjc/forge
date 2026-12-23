@@ -1,0 +1,32 @@
+[modules.forge-dev]
+source = ".dagger"
+main = true
+
+[modules.dang-sdk]
+source = "dagger.io/sdk/dang"
+
+[modules.go]
+source = "github.com/frantjc/daggerverse/go@fc6c206a0d04a97f1a959384545b8211935df6a0"
+
+[modules.go.check]
+skip = ["test", "vulncheck"]
+
+[modules.go.settings]
+gitignore = true
+
+[modules.mise]
+source = "github.com/frantjc/daggerverse/mise@fc6c206a0d04a97f1a959384545b8211935df6a0"
+
+[modules.mise.settings]
+gitignore = true
+
+[modules.trivy]
+source = "github.com/frantjc/daggerverse/trivy@fc6c206a0d04a97f1a959384545b8211935df6a0"
+
+[sdks.dang]
+module = "dang-sdk"
+
+[sdks.dang.scopes.".dagger"]
+is-module = true
+name = "forge-dev"
+clients = ["github.com/frantjc/daggerverse/archive@fc6c206a0d04a97f1a959384545b8211935df6a0", "github.com/frantjc/daggerverse/gh@fc6c206a0d04a97f1a959384545b8211935df6a0", "github.com/frantjc/daggerverse/go@fc6c206a0d04a97f1a959384545b8211935df6a0", "github.com/frantjc/daggerverse/homebrew@fc6c206a0d04a97f1a959384545b8211935df6a0", "github.com/frantjc/daggerverse/mise@fc6c206a0d04a97f1a959384545b8211935df6a0", "github.com/frantjc/daggerverse/upx@fc6c206a0d04a97f1a959384545b8211935df6a0"]

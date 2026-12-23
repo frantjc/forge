@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/docker/docker/api/types"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/volume"
+	"github.com/moby/moby/api/types/common"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/volume"
 )
 
 // ServeDockerdProxy listens on the given listener for traffic intended for `dockerd`.
@@ -47,13 +47,13 @@ func ServeDockerdProxy(ctx context.Context, mounts map[string]string, lis net.Li
 	}
 
 	var (
-		director = func(r *http.Request) {
-			if r.URL.Scheme != "https" {
-				r.URL.Scheme = "http"
+		rewrite = func(pr *httputil.ProxyRequest) {
+			if pr.Out.URL.Scheme != "https" {
+				pr.Out.URL.Scheme = "http"
 			}
 
-			if r.URL.Host == "" {
-				r.URL.Host = "api.moby.localhost"
+			if pr.Out.URL.Host == "" {
+				pr.Out.URL.Host = "api.moby.localhost"
 			}
 		}
 		// Return errors to the client instead of logging them server-side.
@@ -61,7 +61,7 @@ func ServeDockerdProxy(ctx context.Context, mounts map[string]string, lis net.Li
 		errorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
 			w.WriteHeader(http.StatusBadGateway)
 
-			_ = json.NewEncoder(w).Encode(&types.ErrorResponse{
+			_ = json.NewEncoder(w).Encode(&common.ErrorResponse{
 				Message: err.Error(),
 			})
 		}
@@ -146,7 +146,7 @@ func ServeDockerdProxy(ctx context.Context, mounts map[string]string, lis net.Li
 						r.Header.Set("Content-Length", fmt.Sprint(lenBuf))
 						r.ContentLength = int64(lenBuf)
 					} else if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/volumes/create") {
-						body := &volume.CreateOptions{}
+						body := &volume.CreateRequest{}
 
 						if err := json.NewDecoder(r.Body).Decode(body); err != nil {
 							errStatusCode = http.StatusBadRequest
@@ -262,9 +262,9 @@ func ServeDockerdProxy(ctx context.Context, mounts map[string]string, lis net.Li
 						}
 
 						(&httputil.ReverseProxy{
-							// This director makes http.DefaultTransport happy
+							// This rewrite makes http.DefaultTransport happy
 							// just long enough for it to use our transport.
-							Director:  director,
+							Rewrite:   rewrite,
 							Transport: transport,
 							// Return errors to the client instead of logging them server-side.
 							ErrorLog:     errorLog,
@@ -276,7 +276,7 @@ func ServeDockerdProxy(ctx context.Context, mounts map[string]string, lis net.Li
 				}(); err != nil {
 					w.WriteHeader(errStatusCode)
 
-					_ = json.NewEncoder(w).Encode(&types.ErrorResponse{
+					_ = json.NewEncoder(w).Encode(&common.ErrorResponse{
 						Message: err.Error(),
 					})
 				}

@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/docker/docker/client"
 	"github.com/frantjc/forge/internal/dind"
+	"github.com/moby/moby/client"
 	"github.com/spf13/cobra"
 )
 

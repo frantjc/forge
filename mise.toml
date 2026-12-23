@@ -1,3 +1,6 @@
+min_version = "2026.12.9"
+
 [tools]
-dagger = "0.21.7"
-go = "1.26.3"
+dagger = "1.0.0"
+docker-cli = "29.10.2"
+go = "1.27.5"

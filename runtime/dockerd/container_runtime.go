@@ -8,17 +8,15 @@ import (
 	"strings"
 
 	clibuild "github.com/docker/cli/cli/command/image/build"
-	"github.com/docker/docker/api/types/build"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/mount"
-	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/jsonmessage"
 	"github.com/frantjc/forge"
 	xslices "github.com/frantjc/x/slices"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/v1/daemon"
 	"github.com/moby/go-archive"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
+	"github.com/moby/moby/client"
+	"github.com/moby/moby/client/pkg/jsonmessage"
 )
 
 func New(c *client.Client, dindPath string) *ContainerRuntime {
@@ -30,7 +28,7 @@ type ContainerRuntime struct {
 	// Client interacts with a Docker daemon.
 	*client.Client
 	// DockerInDockerPath signals whether or not to mount the docker.sock of the
-	// *github.com/docker/docker/client.Client and configuration to direct
+	// *github.com/moby/moby/client.Client and configuration to direct
 	// `docker` to it into each container that it runs.
 	DockerInDockerPath string
 }
@@ -45,12 +43,12 @@ func (d *ContainerRuntime) PullImage(ctx context.Context, reference string) (for
 		return nil, err
 	}
 
-	r, err := d.ImagePull(ctx, ref.Name(), image.PullOptions{})
+	r, err := d.ImagePull(ctx, ref.Name(), client.ImagePullOptions{})
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err = io.Copy(io.Discard, r); err != nil {
+	if err = r.Wait(ctx); err != nil {
 		return nil, err
 	}
 
@@ -90,7 +88,7 @@ func (d *ContainerRuntime) BuildDockerfile(ctx context.Context, dockerfile, refe
 		buildCtx = bc
 	}
 
-	ibr, err := d.ImageBuild(ctx, buildCtx, build.ImageBuildOptions{
+	ibr, err := d.ImageBuild(ctx, buildCtx, client.ImageBuildOptions{
 		Tags:       []string{ref.Name()},
 		Dockerfile: filepath.Base(dockerfile),
 		PullParent: true,
@@ -100,11 +98,8 @@ func (d *ContainerRuntime) BuildDockerfile(ctx context.Context, dockerfile, refe
 		return nil, err
 	}
 
-	if err := jsonmessage.DisplayJSONMessagesStream(ibr.Body, io.Discard, 0, false, nil); err != nil {
-		if jerr, ok := err.(*jsonmessage.JSONError); ok {
-			return nil, jerr
-		}
-
+	if err := jsonmessage.DisplayStream(ibr.Body, io.Discard); err != nil {
+		_ = ibr.Body.Close()
 		return nil, err
 	}
 
@@ -133,7 +128,7 @@ func (d *ContainerRuntime) CreateContainer(ctx context.Context, image forge.Imag
 	if _, err := d.ImageInspect(ctx, image.Name()); err != nil {
 		if ilr, err := d.ImageLoad(ctx, image.Blob(), client.ImageLoadWithQuiet(true)); err != nil {
 			return nil, err
-		} else if err = ilr.Body.Close(); err != nil {
+		} else if err = ilr.Close(); err != nil {
 			return nil, err
 		}
 	}
@@ -191,7 +186,10 @@ func (d *ContainerRuntime) CreateContainer(ctx context.Context, image forge.Imag
 		},
 	)...)
 
-	cccb, err := d.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
+	cccb, err := d.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:     containerConfig,
+		HostConfig: hostConfig,
+	})
 	if err != nil {
 		return nil, err
 	}

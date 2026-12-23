@@ -74,10 +74,14 @@ func (o *Action) Run(ctx context.Context, containerRuntime ContainerRuntime, opt
 				return err
 			}
 
-			rc := xtar.Compress(dir)
+			// The action's directory doesn't exist in the container yet, and
+			// copying requires that the destination does, so copy it into its
+			// parent, which does, as the parent of other mounts.
+			actionPath := GitHubActionPath(opt.WorkingDir)
+			rc := compressAs(dir, filepath.Base(actionPath))
 			defer rc.Close()
 
-			if err = container.CopyTo(ctx, GitHubActionPath(opt.WorkingDir), rc); err != nil {
+			if err = container.CopyTo(ctx, filepath.Dir(actionPath), rc); err != nil {
 				return fmt.Errorf("copy action to container: %w", err)
 			}
 		}
@@ -94,6 +98,44 @@ func (o *Action) Run(ctx context.Context, containerRuntime ContainerRuntime, opt
 	}
 
 	return nil
+}
+
+// compressAs is xtar.Compress, but with the directory's contents in a
+// directory of the given name in the tarball.
+func compressAs(dir, name string) io.ReadCloser {
+	pr, pw := io.Pipe()
+
+	go func() {
+		rc := xtar.Compress(dir)
+		defer rc.Close()
+
+		_ = pw.CloseWithError(func() error {
+			var (
+				tr = tar.NewReader(rc)
+				tw = tar.NewWriter(pw)
+			)
+
+			for {
+				hdr, err := tr.Next()
+				if errors.Is(err, io.EOF) {
+					return tw.Close()
+				} else if err != nil {
+					return err
+				}
+
+				hdr.Name = filepath.ToSlash(filepath.Join(name, hdr.Name))
+				if err := tw.WriteHeader(hdr); err != nil {
+					return err
+				}
+
+				if _, err := io.Copy(tw, tr); err != nil {
+					return err
+				}
+			}
+		}())
+	}()
+
+	return pr
 }
 
 func usesToRootDirectory(uses *githubactions.Uses) (string, error) {
@@ -258,6 +300,10 @@ func actionToConfigs(globalContext *githubactions.GlobalContext, uses *githubact
 
 			if featureflags.BindMounts {
 				mounts[0].Source = dir
+			} else {
+				// The action is copied into the container instead, which
+				// can't be done onto a mount without a source: it's a tmpfs.
+				mounts = mounts[1:]
 			}
 
 			switch actionMetadata.Runs.Using {
