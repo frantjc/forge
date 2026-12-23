@@ -8,19 +8,19 @@ dagger = "v1.0.0"
 [imports.Dagger.modules]
 
 [imports.Dagger.modules.archive]
-source = "github.com/frantjc/daggerverse/archive@fc6c206a0d04a97f1a959384545b8211935df6a0"
+source = "github.com/frantjc/daggerverse/archive@d0e7ae08145284206d0a929c52171512abd17ca8"
 
 [imports.Dagger.modules.gh]
-source = "github.com/frantjc/daggerverse/gh@fc6c206a0d04a97f1a959384545b8211935df6a0"
+source = "github.com/frantjc/daggerverse/gh@d0e7ae08145284206d0a929c52171512abd17ca8"
 
 [imports.Dagger.modules.go]
-source = "github.com/frantjc/daggerverse/go@fc6c206a0d04a97f1a959384545b8211935df6a0"
+source = "github.com/frantjc/daggerverse/go@d0e7ae08145284206d0a929c52171512abd17ca8"
 
 [imports.Dagger.modules.homebrew]
-source = "github.com/frantjc/daggerverse/homebrew@fc6c206a0d04a97f1a959384545b8211935df6a0"
+source = "github.com/frantjc/daggerverse/homebrew@d0e7ae08145284206d0a929c52171512abd17ca8"
 
 [imports.Dagger.modules.mise]
-source = "github.com/frantjc/daggerverse/mise@fc6c206a0d04a97f1a959384545b8211935df6a0"
+source = "github.com/frantjc/daggerverse/mise@d0e7ae08145284206d0a929c52171512abd17ca8"
 
 [imports.Dagger.modules.upx]
-source = "github.com/frantjc/daggerverse/upx@fc6c206a0d04a97f1a959384545b8211935df6a0"
+source = "github.com/frantjc/daggerverse/upx@d0e7ae08145284206d0a929c52171512abd17ca8"

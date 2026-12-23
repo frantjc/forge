@@ -145,7 +145,7 @@ func NewExec() *cobra.Command {
 	)
 
 	cmd.Flags().StringVar(&forgeSock, "sock", "", "unix socket for forge")
-	_ = cmd.MarkFlagFilename("sock", ".sock")
+	_ = cmd.MarkFlagFilename("sock", "sock")
 
 	return cmd
 }
