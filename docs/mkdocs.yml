@@ -3,6 +3,8 @@ repo_name: "frantjc/forge"
 repo_url: https://github.com/frantjc/forge
 site_url: https://frantjc.github.io/forge
 edit_uri: edit/main/docs/
+docs_dir: .
+site_dir: ../site
 
 markdown_extensions:
   - admonition

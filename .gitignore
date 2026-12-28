@@ -1,19 +1,18 @@
 # IDE
 .idea/
 
-# make
-/bin
-
 # macOS
 .DS_Store
+
+# mise
+.mise/
+
+# mkdocs
+site/
+
+.env
 
 # concourse/mock-resource
 rootfs/
 privileged
 version
-
-# mkdocs
-site/
-gh-pages/
-
-.env
