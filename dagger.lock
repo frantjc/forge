@@ -10,5 +10,6 @@
 ["","oci-sha",["docker.io/library/busybox:1.38.0"],"sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5"]
 ["","oci-sha",["docker.io/library/docker:29-dind"],"sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c"]
 ["","oci-sha",["docker.io/library/golang:1.27.5-alpine"],"sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa"]
+["","vanity-url",["https://dagger.io/linux/wolfi"],"https://github.com/dagger/wolfi"]
 ["","vanity-url",["https://dagger.io/sdk/dang"],"https://github.com/dagger/dang-sdk"]
 ["","vanity-url",["https://dagger.io/sdk/helpers"],"https://github.com/dagger/sdk-helpers"]

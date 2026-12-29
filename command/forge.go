@@ -11,7 +11,8 @@ import (
 // the entrypoint for `forge version`.
 func NewVersion(version string) *cobra.Command {
 	return setCommon(&cobra.Command{
-		Use: "version",
+		Use:   "version",
+		Short: "Print the version of forge",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			_, err := fmt.Fprintln(cmd.OutOrStdout(), version)
 			return err

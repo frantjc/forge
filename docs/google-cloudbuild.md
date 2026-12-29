@@ -41,3 +41,33 @@ forge cloudbuild --attach gcr.io/cloud-builders/docker -- build -t 'us-central1-
 ```
 
 > The step's image must have `bash` or `sh` on its `PATH` for the attach to work.
+
+## Flags
+
+<!-- forge cloudbuild --help -->
+
+```
+Run a Google Cloud Build step
+
+Usage:
+  forge cloudbuild [flags] (builder) [--] [args]
+
+Aliases:
+  cloudbuild, cb
+
+Flags:
+  -a, --attach                  Attach to container before executing cloudbuild
+      --automap-substitutions   Automap substitutions for cloudbuild
+      --entrypoint string       Entrypoint for cloudbuild
+  -e, --env stringArray         Env for cloudbuild
+      --fix-dind                Intercept and fix traffic to docker.sock
+  -h, --help                    Help for cloudbuild
+      --no-dind                 Disable Docker in Docker
+      --script string           Script for cloudbuild
+  -s, --sub stringToString      Substitutions for cloudbuild (default [])
+
+Global Flags:
+      --bind-mounts   Allow use of bind mounts (for Docker running locally) (default true)
+```
+
+<!-- /forge cloudbuild --help -->

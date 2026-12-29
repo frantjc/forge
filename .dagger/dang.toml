@@ -24,3 +24,6 @@ source = "github.com/frantjc/daggerverse/mise@d0e7ae08145284206d0a929c52171512ab
 
 [imports.Dagger.modules.upx]
 source = "github.com/frantjc/daggerverse/upx@d0e7ae08145284206d0a929c52171512abd17ca8"
+
+[imports.Dagger.modules.wolfi]
+source = "https://github.com/dagger/wolfi@fdec349f9aad840f2853bc2e6534f2555788da04"

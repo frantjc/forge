@@ -66,3 +66,36 @@ forge use --attach ./testdata/actions/dockerfile
 ```
 
 > If the Action runs using a custom image, that image must have `bash` or `sh` on its `PATH` for the attach to work.
+
+## Flags
+
+<!-- forge use --help -->
+
+```
+Use a GitHub Action
+
+Usage:
+  forge use [flags] (action)
+
+Aliases:
+  use, github, action, act, gh
+
+Flags:
+  -a, --attach                Attach to containers before executing action
+  -d, --debug                 Print debug logs
+  -e, --env stringToString    Env values for use (default [])
+      --env-vars              Print step environment variables
+      --fix-dind              Intercept and fix traffic to docker.sock
+  -h, --help                  Help for use
+      --no-dind               Disable Docker in Docker
+      --node12-image string   The node12 container image for use (default "public.ecr.aws/docker/library/node:12")
+      --node16-image string   The node16 container image for use (default "public.ecr.aws/docker/library/node:16")
+      --node20-image string   The node20 container image for use (default "public.ecr.aws/docker/library/node:20")
+      --outputs               Print step outputs
+  -w, --with stringToString   With values for use (default [])
+
+Global Flags:
+      --bind-mounts   Allow use of bind mounts (for Docker running locally) (default true)
+```
+
+<!-- /forge use --help -->

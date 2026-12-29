@@ -2,7 +2,11 @@
 
 Forge can be used as a library as well. Each type of step from a proprietary CI system is represented as a [`Runnable`](https://github.com/frantjc/forge/blob/main/runnable.go). For example: a GitHub [`Action`](https://github.com/frantjc/forge/blob/main/action.go).
 
-There are a few additional helper `Runnables`s: [`Pipe`](https://github.com/frantjc/forge/blob/main/pipe.go), which pipes the stdout of one Runnable to the stdin of another and [`Pure`](https://github.com/frantjc/forge/blob/main/ore/pure.go), which simply runs one containerized command.
+```sh
+go get github.com/frantjc/forge
+```
+
+There are a few additional helper `Runnables`s: [`Pipe`](https://github.com/frantjc/forge/blob/main/pipe.go), which pipes the stdout of one Runnable to the stdin of another and [`Pure`](https://github.com/frantjc/forge/blob/main/pure.go), which simply runs one containerized command.
 
 In this example, a `Pipe` is used to pipe the stdout of a GitHub Action, which is using `actions/checkout` to check out [github.com/frantjc/forge](https://github.com/frantjc/forge), to a `Pure` running `grep` to only printing lines that contain the string `"debug"`:
 

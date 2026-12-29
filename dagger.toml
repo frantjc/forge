@@ -29,4 +29,4 @@ module = "dang-sdk"
 [sdks.dang.scopes.".dagger"]
 is-module = true
 name = "forge-dev"
-clients = ["github.com/frantjc/daggerverse/archive@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/gh@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/go@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/homebrew@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/mise@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/upx@d0e7ae08145284206d0a929c52171512abd17ca8"]
+clients = ["github.com/frantjc/daggerverse/archive@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/gh@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/go@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/homebrew@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/mise@d0e7ae08145284206d0a929c52171512abd17ca8", "github.com/frantjc/daggerverse/upx@d0e7ae08145284206d0a929c52171512abd17ca8", "dagger.io/linux/wolfi@fdec349f9aad840f2853bc2e6534f2555788da04"]

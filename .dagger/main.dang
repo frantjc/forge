@@ -73,6 +73,61 @@ type ForgeDev {
   }
 
   """
+  doc with `cmd --help`, as ctr runs it, between the "<!-- cmd --help -->"
+  and "<!-- /cmd --help -->" markers in it. path names doc in errors.
+  """
+  let withHelp(path: String!, doc: String!, ctr: Container!, cmd: [String!]!): String! {
+    let start = `<!-- ${cmd.join(" ")} --help -->`
+    let end = `<!-- /${cmd.join(" ")} --help -->`
+
+    let head = doc.split(start, limit: 2)
+    if (head.length != 2) {
+      raise `${path} has no "${start}" marker`
+    }
+    let tail = head[1].split(end, limit: 2)
+    if (tail.length != 2) {
+      raise `${path} has no "${end}" marker after "${start}"`
+    }
+
+    let help = ctr.withExec(cmd + ["--help"]).stdout
+
+    head[0]! + start + "\n\n```\n" + help + "```\n\n" + end + tail[1]!
+  }
+
+  """
+  Writes `forge --help`, and that of each of its commands, run with HOME as
+  "~" so that defaults under it read as such, between their
+  "<!-- forge ... --help -->" and "<!-- /forge ... --help -->" markers in the
+  docs.
+  """
+  docs(ws: Workspace!): Changeset! @generate {
+    let index = "docs/index.md"
+    let actions = "docs/github-actions.md"
+    let concourse = "docs/concourse.md"
+    let cloudbuild = "docs/google-cloudbuild.md"
+
+    let src = ws.directory("/", include: [index, actions, concourse, cloudbuild])
+    let ctr = wolfi
+      .container
+      .withFile("/usr/local/bin/forge", binary(ws), permissions: 493)
+      .withEnvVariable("HOME", "~")
+
+    let indexDoc = withHelp(index, src.file(index).contents, ctr, ["forge"])
+    indexDoc = withHelp(index, indexDoc, ctr, ["forge", "cache"])
+
+    let concourseDoc = withHelp(concourse, src.file(concourse).contents, ctr, ["forge", "get"])
+    concourseDoc = withHelp(concourse, concourseDoc, ctr, ["forge", "put"])
+    concourseDoc = withHelp(concourse, concourseDoc, ctr, ["forge", "check"])
+
+    src
+      .withNewFile(index, indexDoc)
+      .withNewFile(actions, withHelp(actions, src.file(actions).contents, ctr, ["forge", "use"]))
+      .withNewFile(concourse, concourseDoc)
+      .withNewFile(cloudbuild, withHelp(cloudbuild, src.file(cloudbuild).contents, ctr, ["forge", "cloudbuild"]))
+      .changes(src)
+  }
+
+  """
   Creates a GitHub release for the latest tag with binaries for each
   supported platform, optionally publishing a Homebrew cask for it.
   """
